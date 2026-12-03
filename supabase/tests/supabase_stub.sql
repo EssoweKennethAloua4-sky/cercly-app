@@ -52,3 +52,10 @@ create function cron.schedule(n text, s text, c text) returns bigint language sq
   insert into cron.job (jobname, schedule, command) values (n, s, c) returning jobid $$;
 create function cron.unschedule(n text) returns boolean language sql as $$
   delete from cron.job where jobname = n returning true $$;
+
+-- ---------- pg_net (faux) : on garde les appels pour les verifier ----------
+create schema net;
+create table net.calls (id bigserial primary key, url text, body jsonb, headers jsonb, at timestamptz default now());
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}',
+                              timeout_milliseconds int default 5000) returns bigint
+language sql as $$ insert into net.calls (url, body, headers) values (url, body, headers) returning id $$;

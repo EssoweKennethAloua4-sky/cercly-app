@@ -13,6 +13,7 @@ import { CreateGroup } from './CreateGroup'
 import { Loans } from './Loans'
 import { Settings } from './Settings'
 import { loadSecurityStatus } from '../components/SecurityCard'
+import { enablePush, pushState } from '../lib/push'
 
 type Tab = 'ann' | 'cot' | 'overview' | 'loans' | 'members' | 'settings'
 
@@ -32,6 +33,28 @@ export function Shell({ userId, groups, reload }: { userId: string; groups: MyGr
   const [needsMfa, setNeedsMfa] = useState(false)
 
   const demo = isDemo()
+  const [pushAsk, setPushAsk] = useState(false)
+
+  // Proposer une fois les notifications sur le telephone (pas au compte demo, partage par tous les visiteurs)
+  useEffect(() => {
+    let dismissed = false
+    try {
+      dismissed = localStorage.getItem('cercly.pushAsk') === 'non'
+    } catch {
+      // stockage indisponible : on propose quand meme
+    }
+    if (demo || dismissed) return
+    void pushState().then((st) => setPushAsk(st === 'off'))
+  }, [demo])
+
+  function closePushAsk() {
+    setPushAsk(false)
+    try {
+      localStorage.setItem('cercly.pushAsk', 'non')
+    } catch {
+      // rien a faire
+    }
+  }
 
   useEffect(() => {
     if (demo) return
@@ -191,6 +214,19 @@ export function Shell({ userId, groups, reload }: { userId: string; groups: MyGr
               <button type="button" className="btn small" onClick={() => void signOut()}>
                 {t('demoLeave')}
               </button>
+            </div>
+          )}
+          {pushAsk && (
+            <div className="demo-banner" role="note">
+              <span>{t('pushAsk')}</span>
+              <span className="row">
+                <button type="button" className="btn small primary" onClick={() => void enablePush().catch(() => undefined).finally(closePushAsk)}>
+                  {t('pushAskYes')}
+                </button>
+                <button type="button" className="btn small" onClick={closePushAsk}>
+                  {t('pushAskLater')}
+                </button>
+              </span>
             </div>
           )}
           {needsMfa && current !== 'settings' && (

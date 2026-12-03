@@ -7,6 +7,8 @@ import { errMsg, money } from '../lib/format'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 import { LangSwitch } from '../components/LangSwitch'
 import { SecurityCard } from '../components/SecurityCard'
+import { PushCard } from '../components/PushCard'
+import { StatementCard } from '../components/StatementCard'
 import { useInstall } from '../lib/install'
 import { MIXX_BY_YAS, parseFeeTable, type FeeTier } from '../lib/fees'
 import '../suivi.css'
@@ -461,6 +463,7 @@ export function Settings({ group, userId, modules, reloadModules, reloadGroups, 
       <h3 className="set-heading">{tx.account}</h3>
 
       {!isDemo() && <SecurityCard />}
+      {!isDemo() && <PushCard />}
 
       <section className="card">
         <h3>{tx.appearance}</h3>
@@ -511,6 +514,8 @@ export function Settings({ group, userId, modules, reloadModules, reloadGroups, 
       {isP && (
         <>
           <h3 className="set-heading">{fill(tx.groupSection, { name: g.name })}</h3>
+
+          <StatementCard groupId={group.group_id} />
 
           <section className="card">
             <h3>{t('setModules')}</h3>

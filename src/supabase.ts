@@ -10,6 +10,16 @@ export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing'
   auth: { persistSession: true, autoRefreshToken: true },
 })
 
+// Fonctions serveur (supabase/functions) : notifications sur le telephone, releve du mois
+export async function callFunction(name: string, init: RequestInit = {}): Promise<Response> {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token ?? key ?? ''
+  return fetch(`${url}/functions/v1/${name}`, {
+    ...init,
+    headers: { apikey: key ?? '', Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...init.headers },
+  })
+}
+
 // Mode demo (bouton « Essayer la démo ») : un compte partage, limite par la base (migration v0.17).
 // Le mot de passe est public par nature : c'est la base qui empeche ce compte de nuire.
 const demoEmail = (import.meta.env.VITE_DEMO_EMAIL as string | undefined)?.trim().toLowerCase()
