@@ -32,6 +32,10 @@ export function NotificationsPanel({ groupId, currency, onRead }: { groupId: str
       name: String(d.name ?? ''),
       hours: String(d.hours ?? ''),
       left: d.left !== undefined ? money(Number(d.left), currency, locale) : '',
+      total: d.total !== undefined ? money(Number(d.total), currency, locale) : '',
+      rate: String(d.rate ?? ''),
+      date: d.date ? day(String(d.date), locale) : '',
+      month: d.month ? new Date(`${String(d.month).slice(0, 10)}T00:00:00`).toLocaleDateString(locale, { month: 'long', year: 'numeric' }) : '',
     })
   }
 

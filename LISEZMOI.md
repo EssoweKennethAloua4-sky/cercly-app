@@ -86,6 +86,30 @@ Sécurité : le mot de passe de la démo est lisible dans l'application, c'est d
 - Chaque nuit à 3 h (heure de Lomé), `demo_reset()` remet le groupe à zéro (tâche pg_cron `cercly-demo-reset`).
 - Les visiteurs partagent le même compte : dans la journée, l'un peut voir ce qu'un autre a validé.
 
+## Taux des prêts en retard (v0.18)
+
+Une fois l'échéance passée, le taux suit la durée réelle du prêt dans le barème du groupe (Réglages). Avec le barème par défaut : un prêt de 7 jours reste à 10 % jusqu'au 14e jour, passe à 15 % le 15e, 20 % le 32e, 25 % le 63e, puis reste à 25 %. Le taux ne baisse jamais. La veille de chaque hausse, l'emprunteur, le garant, le président et le secrétaire sont prévenus ; le jour même aussi. Vérification chaque nuit à 0 h 05 (tâche `cercly-taux-retard`). Pour les groupes existants, la hausse commence 3 jours après la migration.
+
+## Notifications sur le téléphone (v0.19)
+
+Chaque notification de l'application arrive aussi sur le téléphone, comme un message, une fois activée dans Réglages (ou avec le bandeau « Activer »). Sur iPhone, Cercly doit d'abord être ajouté à l'écran d'accueil.
+
+Mise en place (une fois) :
+
+1. SQL Editor : exécutez `supabase/migration-v0.19-notifications-push.sql` (adresse du projet à la ligne `functions_url`).
+2. Déployez la fonction `supabase/functions/send-push`, avec « Verify JWT » désactivé (elle vérifie elle-même un secret que seule la base connaît). Les clés d'envoi sont créées automatiquement au premier appel.
+
+## Relevé du mois (v0.20)
+
+Le 1er de chaque mois à 6 h, le président et le secrétaire reçoivent par e-mail le relevé PDF du mois écoulé, présenté comme un relevé bancaire (solde de début et de fin, chaque opération avec le solde, situation des membres, prêts en cours). Ils peuvent aussi le télécharger à tout moment dans Réglages. Le solde de fin est celui de « Sur le compte » dans Suivi.
+
+Mise en place (une fois) :
+
+1. SQL Editor : exécutez `supabase/migration-v0.20-releve-mensuel.sql`.
+2. Déployez la fonction `supabase/functions/monthly-statement` (« Verify JWT » désactivé).
+3. Créez un compte gratuit sur https://www.brevo.com, vérifiez votre adresse d'envoi (Senders), créez une clé API (SMTP & API > API Keys).
+4. Supabase > Edge Functions > Secrets : `BREVO_API_KEY` (la clé), `BREVO_SENDER_EMAIL` (l'adresse vérifiée), `BREVO_SENDER_NAME` = `Cercly` (facultatif). Sans ces réglages, seule la notification part.
+
 ## Mise en ligne (Vercel)
 
 1. Envoyez le projet sur GitHub (le fichier `.env` est ignoré).

@@ -14,22 +14,24 @@ const fr = {
   allUpToDate: 'tous à jour',
   someLate: '{n} en retard',
   nothingLate: 'rien à rattraper',
-  catchUp: 'à rattraper',
   monthly: 'Suivi des membres',
   prevYear: 'Année précédente',
   nextYear: 'Année suivante',
   openDetails: 'Voir le détail de {name}',
   received: 'Cotisé',
-  fees: "dont {amount} de frais d'envoi, non comptés",
-  penalties: 'Pénalités de retard dans la caisse : {amount}',
   dueToDate: 'Dû à ce jour',
+  onAccount: 'Sur le compte',
+  onAccountHint: 'cotisations + pénalités − prêts + remboursements',
+  detail: 'Le détail',
+  validated: 'Cotisations validées',
+  pending: 'En attente de validation',
   lent: 'Prêté en cours',
-  loansOpen: (n: number) => `${n} prêt${n > 1 ? 's' : ''} à rembourser`,
-  noLoan: 'aucun prêt en cours',
-  inCash: 'Reste en caisse',
-  inCashHint: 'cotisations + pénalités − prêts + remboursements',
-  dueLeft: 'Reste à rembourser',
+  loansOpen: (n: number) => `${n} prêt${n > 1 ? 's' : ''}`,
+  dueLeft: 'Reste à rembourser (intérêts compris)',
   interest: 'Intérêts encaissés',
+  penalties: 'Pénalités de retard',
+  fees: "Frais d'envoi (non comptés)",
+  members: 'Les membres',
   monthsPaid: (n: number) => `${n} mois payé${n > 1 ? 's' : ''}`,
   setupHint: "Pour activer le suivi mois par mois, indiquez le montant attendu chaque mois dans l'onglet Réglages.",
   legend: { initial: 'apport', paid: 'payé', pending: 'à valider', late: 'en retard', due: 'ce mois-ci', future: 'à venir' },
@@ -43,22 +45,24 @@ const en: Dict = {
   allUpToDate: 'everyone up to date',
   someLate: '{n} overdue',
   nothingLate: 'nothing overdue',
-  catchUp: 'to catch up',
   monthly: 'Member tracking',
   prevYear: 'Previous year',
   nextYear: 'Next year',
   openDetails: 'See details for {name}',
   received: 'Contributed',
-  fees: '{amount} of transfer fees not counted',
-  penalties: 'Late penalties in the group funds: {amount}',
   dueToDate: 'Due to date',
+  onAccount: 'In the group funds',
+  onAccountHint: 'contributions + penalties − loans + repayments',
+  detail: 'Breakdown',
+  validated: 'Approved contributions',
+  pending: 'Waiting for approval',
   lent: 'Currently lent',
-  loansOpen: (n: number) => `${n} loan${n === 1 ? '' : 's'} to repay`,
-  noLoan: 'no open loan',
-  inCash: 'Left in the funds',
-  inCashHint: 'contributions + penalties − loans + repayments',
-  dueLeft: 'Left to repay',
+  loansOpen: (n: number) => `${n} loan${n === 1 ? '' : 's'}`,
+  dueLeft: 'Left to repay (interest included)',
   interest: 'Interest earned',
+  penalties: 'Late penalties',
+  fees: 'Transfer fees (not counted)',
+  members: 'Members',
   monthsPaid: (n: number) => `${n} month${n === 1 ? '' : 's'} paid`,
   setupHint: 'To turn on month-by-month tracking, set the amount expected each month in the Settings tab.',
   legend: { initial: 'initial', paid: 'paid', pending: 'to review', late: 'overdue', due: 'this month', future: 'upcoming' },
@@ -187,14 +191,11 @@ export function Overview({ group, onGo, loansEnabled }: Props) {
     <div className="stack">
       {msg && <p className="msg">{msg}</p>}
 
+      {/* En premier : l'argent qui est vraiment sur le compte du groupe */}
       <section className="hero">
-        <span className="hero-label">{t('ovValidated')}</span>
-        <div className="hero-amount">{money(validated, cur, locale)}</div>
-        <span className="hero-sub">
-          {t('ovPending')} : {money(pending, cur, locale)}
-        </span>
-        {penalties > 0 && <span className="hero-sub">{tx.penalties.replace('{amount}', money(penalties, cur, locale))}</span>}
-        {fees > 0 && <span className="hero-sub">{tx.fees.replace('{amount}', money(fees, cur, locale))}</span>}
+        <span className="hero-label">{cash ? tx.onAccount : t('ovValidated')}</span>
+        <div className="hero-amount">{money(cash ? cash.inCash : validated, cur, locale)}</div>
+        {cash && <span className="hero-sub">{tx.onAccountHint}</span>}
         {onGo && (
           <div className="hero-actions">
             <button type="button" className="pill pill-light" onClick={() => onGo('cot')}>
@@ -209,46 +210,74 @@ export function Overview({ group, onGo, loansEnabled }: Props) {
         )}
       </section>
 
-      {cash && (
-        <div className="grid2">
-          <div className="card tile">
-            <small>{tx.lent}</small>
-            <div className="tile-value">{money(cash.lent, cur, locale)}</div>
-            <span className={`tag ${cash.open > 0 ? 'warn' : 'ok'}`}>{cash.open > 0 ? tx.loansOpen(cash.open) : tx.noLoan}</span>
+      {/* Le detail en lignes simples : un libelle, un montant */}
+      <section className="card">
+        <h3>{tx.detail}</h3>
+        <dl className="ov-lines">
+          <div>
+            <dt>{tx.validated}</dt>
+            <dd>{money(validated, cur, locale)}</dd>
           </div>
-          <div className="card tile">
-            <small>{tx.inCash}</small>
-            <div className="tile-value">{money(cash.inCash, cur, locale)}</div>
-            <span className="tag">{tx.inCashHint}</span>
-          </div>
-          <div className="card tile">
-            <small>{tx.dueLeft}</small>
-            <div className="tile-value">{money(cash.dueLeft, cur, locale)}</div>
-          </div>
-          <div className="card tile">
-            <small>{tx.interest}</small>
-            <div className="tile-value">{money(cash.interest, cur, locale)}</div>
-          </div>
-        </div>
-      )}
+          {pending > 0 && (
+            <div>
+              <dt>{tx.pending}</dt>
+              <dd className="warn-text">{money(pending, cur, locale)}</dd>
+            </div>
+          )}
+          {cash && cash.lent > 0 && (
+            <div>
+              <dt>
+                {tx.lent} <span className="tag warn">{tx.loansOpen(cash.open)}</span>
+              </dt>
+              <dd>{money(cash.lent, cur, locale)}</dd>
+            </div>
+          )}
+          {cash && cash.dueLeft > 0 && (
+            <div>
+              <dt>{tx.dueLeft}</dt>
+              <dd>{money(cash.dueLeft, cur, locale)}</dd>
+            </div>
+          )}
+          {cash && cash.interest > 0 && (
+            <div>
+              <dt>{tx.interest}</dt>
+              <dd className="ok-text">{money(cash.interest, cur, locale)}</dd>
+            </div>
+          )}
+          {penalties > 0 && (
+            <div>
+              <dt>{tx.penalties}</dt>
+              <dd>{money(penalties, cur, locale)}</dd>
+            </div>
+          )}
+          {fees > 0 && (
+            <div className="ov-muted">
+              <dt>{tx.fees}</dt>
+              <dd>{money(fees, cur, locale)}</dd>
+            </div>
+          )}
+        </dl>
+      </section>
 
       {plan && (
-        <div className="grid2">
-          <div className="card tile">
-            <small>{tx.upToDate}</small>
-            <div className="tile-value">
-              {upToDate}/{rows.length}
+        <section className="card">
+          <h3>{tx.members}</h3>
+          <dl className="ov-lines">
+            <div>
+              <dt>{tx.upToDate}</dt>
+              <dd>
+                {upToDate}/{rows.length}{' '}
+                <span className={`tag ${lateCount > 0 ? 'bad' : 'ok'}`}>
+                  {lateCount > 0 ? tx.someLate.replace('{n}', String(lateCount)) : tx.allUpToDate}
+                </span>
+              </dd>
             </div>
-            <span className={`tag ${lateCount > 0 ? 'bad' : 'ok'}`}>
-              {lateCount > 0 ? tx.someLate.replace('{n}', String(lateCount)) : tx.allUpToDate}
-            </span>
-          </div>
-          <div className="card tile">
-            <small>{tx.lateTotal}</small>
-            <div className="tile-value">{fmt(lateTotal)}</div>
-            <span className={`tag ${lateTotal > 0 ? 'warn' : 'ok'}`}>{lateTotal > 0 ? tx.catchUp : tx.nothingLate}</span>
-          </div>
-        </div>
+            <div>
+              <dt>{tx.lateTotal}</dt>
+              <dd className={lateTotal > 0 ? 'warn-text' : 'ok-text'}>{lateTotal > 0 ? fmt(lateTotal) : tx.nothingLate}</dd>
+            </div>
+          </dl>
+        </section>
       )}
 
       {plan ? (

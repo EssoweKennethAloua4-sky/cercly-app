@@ -38,6 +38,11 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
+        // la nouvelle version remplace l'ancienne sans attendre que tous les onglets soient fermes
+        skipWaiting: true,
+        clientsClaim: true,
+        // reception des notifications sur le telephone (public/push-sw.js)
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

@@ -422,3 +422,11 @@
   from { background-position: 100% 0; }
   to { background-position: -100% 0; }
 }
+
+/* Le detail du Suivi : une ligne par montant, libelle a gauche, montant a droite */
+.ov-lines { margin: 0; display: flex; flex-direction: column; }
+.ov-lines > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.ov-lines > div:first-child { border-top: 0; padding-top: 4px; }
+.ov-lines dt { color: var(--muted); font-size: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ov-lines dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
+.ov-lines .ov-muted dt, .ov-lines .ov-muted dd { color: var(--muted); font-weight: 500; font-size: 13px; }

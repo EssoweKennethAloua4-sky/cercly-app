@@ -164,6 +164,9 @@ const fr = {
   n_pret_annulee: 'Demande de prêt de {amount} écartée',
   n_pret_echeance: 'Rappel : le prêt de {amount} ({name}) arrive à échéance dans {hours} h',
   n_pret_remboursement: '{name} a remboursé {amount} sur son prêt (reste {left})',
+  n_pret_taux_avertissement: 'Prêt de {amount} ({name}) en retard : le {date}, le taux passe à {rate} % (total dû {total})',
+  n_pret_taux_augmente: 'Prêt de {amount} ({name}) toujours en retard : le taux passe à {rate} %, total dû {total}',
+  n_releve_mensuel: 'Le relevé de {month} est prêt. Il est aussi dans Réglages.',
   // prêts
   nav_loans: 'Prêts',
   nav_settings: 'Réglages',
@@ -261,6 +264,10 @@ const fr = {
   demoTryHint: 'Sans inscription : un groupe fictif déjà rempli, avec des justificatifs à valider.',
   demoBanner: 'Démo : groupe et membres fictifs, remis à zéro chaque nuit. Inviter, publier ou modifier les réglages est désactivé.',
   demoLeave: 'Quitter la démo',
+  // notifications sur le telephone
+  pushAsk: 'Recevoir les nouvelles du groupe sur ce téléphone, comme un message ?',
+  pushAskYes: 'Activer',
+  pushAskLater: 'Plus tard',
 }
 
 type Dict = typeof fr
@@ -420,6 +427,9 @@ const en: Dict = {
   n_pret_annulee: 'Loan request of {amount} dismissed',
   n_pret_echeance: 'Reminder: the loan of {amount} ({name}) is due in {hours} h',
   n_pret_remboursement: '{name} repaid {amount} on their loan ({left} left)',
+  n_pret_taux_avertissement: 'Loan of {amount} ({name}) overdue: on {date}, the rate goes up to {rate}% ({total} due)',
+  n_pret_taux_augmente: 'Loan of {amount} ({name}) still overdue: the rate is now {rate}%, {total} due',
+  n_releve_mensuel: 'The {month} statement is ready. It is also in Settings.',
   nav_loans: 'Loans',
   nav_settings: 'Settings',
   loansTitle: 'Loans',
@@ -514,6 +524,10 @@ const en: Dict = {
   demoTryHint: 'No sign-up: a sample group already filled in, with receipts waiting for approval.',
   demoBanner: 'Demo: sample group and members, reset every night. Inviting, posting and changing settings are turned off.',
   demoLeave: 'Leave the demo',
+  // notifications on the phone
+  pushAsk: 'Get group news on this phone, like a message?',
+  pushAskYes: 'Turn on',
+  pushAskLater: 'Later',
 }
 
 const dicts: Record<Locale, Dict> = { fr, en }
