@@ -103,6 +103,37 @@ const TXT = {
   },
 }
 
+// Periode qui n'est pas un mois entier (ex. « depuis le debut ») : intitules de bilan
+const RANGE = {
+  fr: {
+    title: 'Bilan',
+    openingRow: 'Solde au début de la période',
+    moves: 'Opérations de la période',
+    none: 'Aucune opération sur la période.',
+    members: 'Situation des membres à la fin de la période',
+    memberCols: ['Membre', 'Payé sur la période', 'Total payé', 'Dû à la fin', 'Situation'],
+    loans: 'Prêts en cours à la fin de la période',
+    footer: 'Cercly · bilan généré le {date} · page {page}/{pages}',
+  },
+  en: {
+    title: 'Statement',
+    openingRow: 'Opening balance',
+    moves: 'Transactions in the period',
+    none: 'No transactions in the period.',
+    members: 'Members at the end of the period',
+    memberCols: ['Member', 'Paid in the period', 'Total paid', 'Due at the end', 'Status'],
+    loans: 'Open loans at the end of the period',
+    footer: 'Cercly · statement generated on {date} · page {page}/{pages}',
+  },
+}
+
+// Du 1er au dernier jour d'un meme mois ?
+export function isWholeMonth(s: { start: string; end: string }): boolean {
+  if (s.start.slice(0, 7) !== s.end.slice(0, 7) || !s.start.endsWith('-01')) return false
+  const [y, m] = s.start.split('-').map(Number)
+  return Number(s.end.slice(8, 10)) === new Date(Date.UTC(y, m, 0)).getUTCDate()
+}
+
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''))
 
 // Les polices de base du PDF ne connaissent que l'alphabet latin (Windows-1252) : un nom ecrit avec des
@@ -229,9 +260,10 @@ class Writer {
 }
 
 export async function statementPdf(s: Statement, locale: Locale = 'fr'): Promise<Uint8Array> {
-  const tx = TXT[locale]
+  const month = isWholeMonth(s)
+  const tx = month ? TXT[locale] : { ...TXT[locale], ...RANGE[locale] }
   const doc = await PDFDocument.create()
-  doc.setTitle(clean(`${tx.title} - ${s.group} - ${monthName(s.start, locale)}`))
+  doc.setTitle(clean(statementTitle(s, locale) + ` - ${s.group}`))
   doc.setProducer('Cercly')
   const w = new Writer(doc, await doc.embedFont(StandardFonts.Helvetica), await doc.embedFont(StandardFonts.HelveticaBold))
   const cur = s.currency
@@ -353,5 +385,13 @@ export async function statementPdf(s: Statement, locale: Locale = 'fr'): Promise
   return await doc.save()
 }
 
-export const statementFileName = (s: Statement) => `releve-${s.start.slice(0, 7)}.pdf`
-export const statementMonth = monthName
+export const statementFileName = (s: Statement) =>
+  isWholeMonth(s) ? `releve-${s.start.slice(0, 7)}.pdf` : `bilan-${s.start}-au-${s.end}.pdf`
+
+// « Relevé de novembre 2026 » ou « Bilan du 01/03/2026 au 03/12/2026 » (objet de l'e-mail, titre du PDF)
+export function statementTitle(s: Statement, locale: Locale = 'fr'): string {
+  if (isWholeMonth(s)) return locale === 'en' ? `${monthName(s.start, locale)} statement` : `Relevé de ${monthName(s.start, locale)}`
+  return locale === 'en'
+    ? `Statement from ${date(s.start, locale)} to ${date(s.end, locale)}`
+    : `Bilan du ${date(s.start, locale)} au ${date(s.end, locale)}`
+}

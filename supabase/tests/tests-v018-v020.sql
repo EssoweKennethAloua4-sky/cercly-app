@@ -229,5 +229,36 @@ do $$ declare c record; n int; begin
               coalesce(c.body::text, 'aucun appel'));
 end $$;
 
+-- ------------------------------------------------------------------ v0.21 bilan sur une periode
+do $$ declare me uuid := (select user_id from public.demo_settings); gid uuid := public.demo_group_id(); s jsonb; c record; v_sum numeric; begin
+  perform _as(me, 'aal1');
+  set local role authenticated;
+  s := public.group_statement(gid, null, null);
+  select * into c from public.group_cash(gid);
+  reset role;
+  select coalesce(sum((m->>'delta')::numeric), 0) into v_sum from jsonb_array_elements(s->'moves') m;
+  perform _ok('B1 Bilan depuis le debut : part de 0, finit sur « Sur le compte », jusqu''a aujourd''hui',
+              (s->>'opening')::numeric = 0 and v_sum = c.in_cash and (s->>'end')::date = current_date,
+              (s->>'opening') || ' -> ' || v_sum || ' / ' || c.in_cash || ' au ' || (s->>'end'));
+  perform _ok('B2 Le debut est la premiere operation du groupe, ou le debut du suivi s''il est plus ancien',
+              (s->>'start')::date = least((select start_month from public.groups where id = gid),
+                                          (select min(d) from public._group_moves(gid))), s->>'start');
+end $$;
+do $$ declare gid uuid; s jsonb; begin
+  select group_id into gid from public.memberships where user_id = '00000000-0000-0000-0000-0000000000b5';
+  perform _as('00000000-0000-0000-0000-0000000000b5', 'aal1');
+  set local role authenticated;
+  s := public.group_statement(gid, null, null);
+  reset role;
+  perform _ok('B3 Un simple membre ne peut pas obtenir le bilan', false, 'obtenu');
+exception when others then reset role; perform _ok('B3 Un simple membre ne peut pas obtenir le bilan', true, sqlerrm); end $$;
+do $$ declare s jsonb; m jsonb; begin
+  s := public.group_statement(public.demo_group_id(), date '2026-11-01', date '2026-11-30');
+  m := public.monthly_statement(public.demo_group_id(), date '2026-11-15');
+  perform _ok('B4 Le releve du mois = le bilan du 1er au dernier jour',
+              (s - 'generated_at') = (m - 'generated_at'), (s->>'start') || ' ' || (s->>'end'));
+end $$;
+select _anon();
+
 select case when ok then 'OK     ' else 'FAILLE ' end || test || case when ok then '' else '  -> ' || coalesce(detail, '') end as resultat
 from _res order by n;
